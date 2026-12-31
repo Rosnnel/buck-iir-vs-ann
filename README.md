@@ -1,16 +1,14 @@
-# Comparación de dos controladores implementados en FPGA para un convertidor buck
+# Regulación de un convertidor buck mediante dos controladores digitales
 
-Una de las condiciones que se desea mantener al alimentar un circuito electrónico es que la tensión en sus terminales permanezca próxima al valor requerido, aun cuando cambie la corriente que consume. Si se dispone de una fuente de tensión continua de mayor valor, se puede utilizar un convertidor reductor, conocido como convertidor *buck*, para obtener la tensión de alimentación del circuito.
+Este estudio experimental compara dos controladores digitales implementados en FPGA para regular la tensión de salida de un convertidor reductor de corriente continua (*buck*). El primero se basa en un filtro de respuesta infinita al impulso (IIR) y el segundo en una red neuronal artificial (ANN).
 
-En este convertidor se modifica la fracción de cada periodo de conmutación durante la cual permanece encendido el interruptor. A esta relación se le denomina ciclo de trabajo. Para establecer el ajuste que se debe realizar, el controlador compara la tensión de salida medida con el valor de referencia. La diferencia entre ambos valores corresponde al error de regulación.
+Para evaluar el comportamiento de los controladores se introdujeron variaciones en la tensión de entrada y en la resistencia de carga. En ambos casos se midió la diferencia entre la referencia y la tensión de salida durante el intervalo registrado y durante los últimos cinco segundos de ese mismo intervalo.
 
-## Comparación de los controladores
+## Error de regulación
 
-Para determinar el ciclo de trabajo se evaluaron dos controladores digitales implementados en un dispositivo de lógica programable (FPGA). En el primero se utiliza un filtro de respuesta infinita al impulso (IIR), en el cual intervienen resultados de cálculos anteriores. En el segundo se utiliza una red neuronal artificial (ANN), cuyas neuronas combinan las entradas mediante sumas de productos y funciones de activación.
+El controlador modifica el ciclo de trabajo de la señal que gobierna el interruptor del convertidor, es decir, la fracción de cada periodo durante la cual se mantiene encendido. Al cambiar la tensión de entrada o la carga, el tiempo que tarda en ajustarse el ciclo de trabajo y la magnitud de la variación de la salida inciden en el error que se registra durante el ensayo.
 
-Al modificar la tensión de entrada o la resistencia conectada a la salida se produce una variación en la tensión que se desea regular. Durante la recuperación del sistema el error puede ser considerablemente mayor que el que se presenta una vez se estabiliza la salida. Por esta razón, el intervalo sobre el cual se realiza la comparación influye en el resultado obtenido.
-
-Para evitar que los errores positivos se compensen con los negativos se calcula el promedio de sus valores absolutos. Este indicador se denomina error absoluto medio (MAE) y se expresa en cuentas del conversor analógico a digital. En la tabla se presenta el valor obtenido para la totalidad de cada registro en las seis condiciones para las cuales se dispone de mediciones con ambos controladores.
+Para cuantificar este error se promediaron los valores absolutos de las diferencias entre la referencia y las muestras de la salida. De esta manera, una desviación por encima de la referencia y otra de igual magnitud por debajo de ella contribuyen en igual medida al promedio. La tabla presenta el error absoluto medio (MAE), expresado en cuentas del conversor analógico a digital, para la totalidad de cada registro.
 
 | Perturbación | MAE IIR | MAE ANN |
 |---|---:|---:|
@@ -21,18 +19,18 @@ Para evitar que los errores positivos se compensen con los negativos se calcula 
 | Carga de 5 a 100 Ω | 86,901 | 0,072 |
 | Carga de 5 Ω a 1 kΩ | 324,394 | 0,472 |
 
-## Influencia del intervalo utilizado en el cálculo
+## Influencia del intervalo de medida
 
-Al aumentar la tensión de entrada de 10,3 a 12,3 V se obtuvo un error absoluto medio de 13,947 cuentas para el controlador IIR y de 0,265 para la ANN. Sin embargo, al tomar únicamente los últimos cinco segundos del mismo ensayo, los valores obtenidos fueron 0,181 y 0,249 cuentas, respectivamente.
+Al aumentar la tensión de entrada de 10,3 a 12,3 V se obtuvo un error de 13,947 cuentas para el IIR y de 0,265 cuentas para la ANN. Al tomar únicamente los últimos cinco segundos se obtuvieron 0,181 y 0,249 cuentas, respectivamente. Así, en este ensayo el menor error durante el registro completo corresponde a la ANN y al finalizar el registro corresponde al IIR.
 
-En este caso, al incluir la respuesta inicial se obtiene un menor error para la ANN, mientras que al final del tramo el menor valor corresponde al IIR. Para determinar si la diferencia se debe principalmente a la amplitud del transitorio o al tiempo de recuperación se requiere observar la evolución temporal de la señal. Ambas contribuciones quedan agrupadas al calcular un único promedio.
+El cálculo sobre la totalidad del intervalo incluye la respuesta inicial del convertidor. Para establecer cuánto contribuyeron la amplitud de la desviación y el tiempo de recuperación a la diferencia observada se requiere examinar la evolución temporal de la señal.
 
-## Reproducción de la comparación
+## Consulta de los resultados
 
-El archivo [resultados.csv](resultados.csv) conserva el número de muestras, la duración y los dos promedios de cada registro. El [programa de comparación](comparar.py) agrupa los ensayos por perturbación y calcula la diferencia entre los promedios de cada pareja. Se ejecuta desde la raíz con `python3 comparar.py`.
+En [resultados.csv](resultados.csv) se conservan el número de muestras, la duración y los dos promedios de cada ensayo. Las mediciones se realizaron en sesiones diferentes. En la primera pareja de ensayos, por ejemplo, los registros tienen una duración de 20,521 s para el IIR y de 22,449 s para la ANN.
 
-Las mediciones se realizaron en sesiones diferentes y las duraciones de los registros no son idénticas. Por ejemplo, en el primer par de ensayos se registraron 20,521 s para el IIR y 22,449 s para la ANN. El archivo contiene los promedios de cada intervalo. Para evaluar un intervalo diferente se requerirían las muestras originales.
+Al ejecutar `python3 comparar.py` desde la raíz del repositorio, el [programa de comparación](comparar.py) agrupa los registros por perturbación e indica la diferencia entre los dos controladores para cada intervalo. Los datos publicados corresponden a los promedios de las seis parejas de ensayos. Para calcular el error sobre un intervalo diferente se requieren las muestras originales.
 
-La [descripción modular de la ANN](https://github.com/Rosnnel/ANN-Modular-Verilog) utiliza coeficientes de prueba para verificar el circuito de manera independiente.
+La [arquitectura modular de la red neuronal](https://github.com/Rosnnel/ANN-Modular-Verilog) se puede estudiar por separado mediante los coeficientes de prueba utilizados para verificar su funcionamiento en simulación.
 
 Diseño y desarrollo de Rosnnel Moncada. La [licencia de estudio individual](LICENSE) permite estudiar y modificar el material en privado. La docencia institucional que requiera autorización se ofrece mediante licencia de pago. El uso comercial se acuerda por separado.
