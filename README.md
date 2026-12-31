@@ -1,8 +1,16 @@
 # Comparación de dos controladores implementados en FPGA para un convertidor buck
 
-Al modificar la tensión de entrada de un convertidor buck o la resistencia conectada a su salida, se presenta una variación en la tensión que se desea regular. La magnitud de esta variación y el tiempo que tarda el sistema en retornar a la condición de operación inciden en el error registrado durante el ensayo. Por esta razón, al comparar dos controladores es necesario establecer sobre qué intervalo se calcula el error.
+Una de las condiciones que se desea mantener al alimentar un circuito electrónico es que la tensión en sus terminales permanezca próxima al valor requerido, aun cuando cambie la corriente que consume. Si se dispone de una fuente de tensión continua de mayor valor, se puede utilizar un convertidor reductor, conocido como convertidor *buck*, para obtener la tensión de alimentación del circuito.
 
-Para realizar la comparación se seleccionaron seis condiciones de funcionamiento en las que se contaba con registros del controlador IIR y del controlador basado en una red neuronal artificial. En cada tramo se calculó el promedio del valor absoluto del error, expresado en cuentas del conversor analógico digital. Los valores de la tabla corresponden a la totalidad del tramo registrado.
+En este convertidor se modifica la fracción de cada periodo de conmutación durante la cual permanece encendido el interruptor. A esta relación se le denomina ciclo de trabajo. Para establecer el ajuste que se debe realizar, el controlador compara la tensión de salida medida con el valor de referencia. La diferencia entre ambos valores corresponde al error de regulación.
+
+## Comparación de los controladores
+
+Para determinar el ciclo de trabajo se evaluaron dos controladores digitales implementados en un dispositivo de lógica programable (FPGA). En el primero se utiliza un filtro de respuesta infinita al impulso (IIR), en el cual intervienen resultados de cálculos anteriores. En el segundo se utiliza una red neuronal artificial (ANN), cuyas neuronas combinan las entradas mediante sumas de productos y funciones de activación.
+
+Al modificar la tensión de entrada o la resistencia conectada a la salida se produce una variación en la tensión que se desea regular. Durante la recuperación del sistema el error puede ser considerablemente mayor que el que se presenta una vez se estabiliza la salida. Por esta razón, el intervalo sobre el cual se realiza la comparación influye en el resultado obtenido.
+
+Para evitar que los errores positivos se compensen con los negativos se calcula el promedio de sus valores absolutos. Este indicador se denomina error absoluto medio (MAE) y se expresa en cuentas del conversor analógico a digital. En la tabla se presenta el valor obtenido para la totalidad de cada registro en las seis condiciones para las cuales se dispone de mediciones con ambos controladores.
 
 | Perturbación | MAE IIR | MAE ANN |
 |---|---:|---:|
@@ -23,6 +31,8 @@ En este caso, al incluir la respuesta inicial se obtiene un menor error para la 
 
 El archivo [resultados.csv](resultados.csv) conserva el número de muestras, la duración y los dos promedios de cada registro. El [programa de comparación](comparar.py) agrupa los ensayos por perturbación y calcula la diferencia entre los promedios de cada pareja. Se ejecuta desde la raíz con `python3 comparar.py`.
 
-Las mediciones se realizaron en sesiones diferentes y las duraciones de los registros no son idénticas. Los valores corresponden a las condiciones indicadas en la tabla. Se publican los resultados agregados de la evaluación. La [descripción modular de la ANN](https://github.com/Rosnnel/ANN-Modular-Verilog) utiliza coeficientes de prueba para verificar el circuito de manera independiente.
+Las mediciones se realizaron en sesiones diferentes y las duraciones de los registros no son idénticas. Por ejemplo, en el primer par de ensayos se registraron 20,521 s para el IIR y 22,449 s para la ANN. El archivo contiene los promedios de cada intervalo. Para evaluar un intervalo diferente se requerirían las muestras originales.
+
+La [descripción modular de la ANN](https://github.com/Rosnnel/ANN-Modular-Verilog) utiliza coeficientes de prueba para verificar el circuito de manera independiente.
 
 Diseño y desarrollo de Rosnnel Moncada. La [licencia de estudio individual](LICENSE) permite estudiar y modificar el material en privado. La docencia institucional que requiera autorización se ofrece mediante licencia de pago. El uso comercial se acuerda por separado.
